@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <title>POST Request Test</title>
+</head>
+<body>
+  <h3>Server ဆီ စာပို့စမ်းကြည့်မယ်</h3>
+  <input type="text" id="msgInput" placeholder="စာတစ်ခု ရိုက်ထည့်ပါ..." />
+  <button id="sendBtn">Server ဆီ ပို့မယ်</button>
+  <p id="result"></p>
+
+  <script>
+    document.getElementById("sendBtn").addEventListener("click", async () => {
+      const inputEl = document.getElementById("msgInput");
+      const resultEl = document.getElementById("result");
+      const text = inputEl.value.trim();
+
+      if (!text) {
+        resultEl.textContent = "စာတစ်ခုခု အရင်ရိုက်ထည့်ပါ။";
+        return;
+      }
+
+      resultEl.textContent = "Server ဆီ ပို့နေပါတယ်...";
+
+      try {
+        const res = await fetch("http://localhost:3000/api/message", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await res.json();
+        resultEl.textContent = data.reply;
+      } catch (err) {
+        resultEl.textContent = "ချိတ်မရပါ - server run ထားလား စစ်ပါ";
+      }
+    });
+  </script>
+</body>
+</html>
