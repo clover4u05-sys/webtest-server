@@ -2,42 +2,99 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <title>POST Request Test</title>
+  <title>POST Request & Export Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 220px; padding: 8px; }
+    button { padding: 8px 14px; cursor: pointer; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+  </style>
 </head>
 <body>
   <h3>Server ဆီ စာပို့စမ်းကြည့်မယ်</h3>
-  <input type="text" id="msgInput" placeholder="စာတစ်ခု ရိုက်ထည့်ပါ..." />
-  <button id="sendBtn">Server ဆီ ပို့မယ်</button>
+
+  <div class="row">
+    <input type="text" id="msgInput" placeholder="စာတစ်ခု ရိုက်ထည့်ပါ..." />
+    <button id="sendBtn">Server ဆီ ပို့မယ်</button>
+  </div>
   <p id="result"></p>
 
-  <script>
-    document.getElementById("sendBtn").addEventListener("click", async () => {
-      const inputEl = document.getElementById("msgInput");
-      const resultEl = document.getElementById("result");
-      const text = inputEl.value.trim();
+  <hr />
 
+  <h3>သိမ်းထားတဲ့ Data များ</h3>
+  <div class="row">
+    <button id="loadBtn">Data ပြန်ခေါ်မယ်</button>
+    <button id="exportCsvBtn">CSV ဆွဲထုတ်မယ်</button>
+    <button id="exportJsonBtn">JSON ဆွဲထုတ်မယ်</button>
+  </div>
+  <ul id="dataList"></ul>
+
+  <script>
+    // Railway live URL ဖြင့် စမ်းသပ်ရန် အောက်ပါလိပ်စာကို အသုံးပြုပါ (Local စမ်းလျှင် http://localhost:3000)
+    const API_BASE = "https://webtest-server-production.up.railway.app";
+
+    const inputEl = document.getElementById("msgInput");
+    const resultEl = document.getElementById("result");
+    const listEl = document.getElementById("dataList");
+
+    async function loadMessages() {
+      try {
+        const res = await fetch(`${API_BASE}/api/messages`);
+        const json = await res.json();
+        const items = json.data || [];
+
+        listEl.innerHTML = "";
+        if (items.length === 0) {
+          listEl.innerHTML = "<li>သိမ်းထားတဲ့ data မရှိသေးပါ။</li>";
+          return;
+        }
+
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = `#${item.id}: ${item.message} (${item.createdAt})`;
+          listEl.appendChild(li);
+        });
+      } catch (err) {
+        listEl.innerHTML = "<li>Data ပြန်ခေါ်ရာတွင် error တက်ပါသည်။</li>";
+      }
+    }
+
+    document.getElementById("sendBtn").addEventListener("click", async () => {
+      const text = inputEl.value.trim();
       if (!text) {
-        resultEl.textContent = "စာတစ်ခုခု အရင်ရိုက်ထည့်ပါ။";
+        resultEl.textContent = "စာတစ်ခု အရင်ရိုက်ထည့်ပါ။";
         return;
       }
 
       resultEl.textContent = "Server ဆီ ပို့နေပါတယ်...";
-
       try {
-        const res = await fetch("http://localhost:3000/api/message", {
+        const res = await fetch(`${API_BASE}/api/message`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ message: text })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
         });
-
         const data = await res.json();
-        resultEl.textContent = data.reply;
+        resultEl.textContent = data.reply || data.message || "ပြီးပါပြီ။";
+        inputEl.value = "";
+        await loadMessages();
       } catch (err) {
-        resultEl.textContent = "ချိတ်မရပါ - server run ထားလား စစ်ပါ";
+        resultEl.textContent = "Server သို့ ပို့ရာတွင် error တက်ပါသည်။";
       }
     });
+
+    document.getElementById("loadBtn").addEventListener("click", loadMessages);
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      window.open(`${API_BASE}/api/export?format=csv`, "_blank");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      window.open(`${API_BASE}/api/export?format=json`, "_blank");
+    });
+
+    loadMessages();
   </script>
 </body>
 </html>
