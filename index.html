@@ -32,7 +32,6 @@
   <ul id="dataList"></ul>
 
   <script>
-    // Railway live URL ဖြင့် စမ်းသပ်ရန် အောက်ပါလိပ်စာကို အသုံးပြုပါ (Local စမ်းလျှင် http://localhost:3000)
     const API_BASE = "https://webtest-server-production.up.railway.app";
 
     const inputEl = document.getElementById("msgInput");
@@ -43,7 +42,9 @@
       try {
         const res = await fetch(`${API_BASE}/api/messages`);
         const json = await res.json();
-        const items = json.data || [];
+        const items = Array.isArray(json)
+          ? json
+          : (json.data || json.messages || []);
 
         listEl.innerHTML = "";
         if (items.length === 0) {
@@ -51,9 +52,12 @@
           return;
         }
 
-        items.forEach((item) => {
+        items.forEach((item, idx) => {
           const li = document.createElement("li");
-          li.textContent = `#${item.id}: ${item.message} (${item.createdAt})`;
+          const id = item.id ?? (idx + 1);
+          const msg = item.message ?? item.text ?? JSON.stringify(item);
+          const time = item.createdAt ? ` (${item.createdAt})` : "";
+          li.textContent = `#${id}: ${msg}${time}`;
           listEl.appendChild(li);
         });
       } catch (err) {
